@@ -1,0 +1,34 @@
+# Security Audit Workflow
+#
+# Parallel security scanning workflow:
+# 1. MCP security scan and Python security scan run in parallel
+# 2. Results are compiled into a report
+
+name: security-audit
+description: Comprehensive security audit with parallel scans
+
+steps:
+  - name: mcp-scan
+    agent: vera-mcp-security
+    task: Scan MCP configurations for security issues
+    required_capabilities:
+      - mcp_security
+    timeout: 300
+
+  - name: python-scan
+    agent: sage-python-security
+    task: Scan Python code for vulnerabilities
+    required_capabilities:
+      - python_security
+    timeout: 300
+
+  - name: compile-report
+    agent: betty-pm
+    task: Compile security findings into a comprehensive report
+    depends_on:
+      - mcp-scan
+      - python-scan
+    required_capabilities:
+      - coordination
+      - reporting
+    timeout: 300

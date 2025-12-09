@@ -1,0 +1,189 @@
+# Default values for ba-agent
+# This is a YAML-formatted file.
+
+# Global settings
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+# Namespace
+namespace: ba-agent
+
+# API Server
+api:
+  replicaCount: 3
+  image:
+    repository: ba-agent/api
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Worker
+worker:
+  replicaCount: 5
+  image:
+    repository: ba-agent/worker
+    tag: latest
+    pullPolicy: Always
+  concurrency: 10
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 5
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 60
+
+# Scheduler
+scheduler:
+  enabled: true
+  image:
+    repository: ba-agent/scheduler
+    tag: latest
+    pullPolicy: Always
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# Frontend
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ba-agent/frontend
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+# Ingress
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: ba-agent.example.com
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: api
+        - path: /
+          pathType: Prefix
+          service: frontend
+  tls:
+    - secretName: ba-agent-tls
+      hosts:
+        - ba-agent.example.com
+
+# Configuration
+config:
+  logLevel: info
+  logFormat: json
+  agentHeartbeatInterval: 30
+  agentTaskTimeout: 300
+  workflowMaxParallel: 10
+  features:
+    multiTenancy: true
+    auditLogging: true
+    metrics: true
+
+# Secrets
+secrets:
+  # These should be overridden in production
+  jwtSecret: ""
+  dbPassword: ""
+  anthropicApiKey: ""
+  matrixAccessToken: ""
+
+# PostgreSQL
+postgresql:
+  enabled: true
+  auth:
+    database: ba_agent
+    username: ba_agent
+    existingSecret: ba-agent-secrets
+    secretKeys:
+      adminPasswordKey: postgres-password
+      userPasswordKey: DB_PASSWORD
+  primary:
+    persistence:
+      size: 20Gi
+
+# NATS
+nats:
+  enabled: true
+  nats:
+    jetstream:
+      enabled: true
+      memStorage:
+        size: 1Gi
+      fileStorage:
+        size: 10Gi
+
+# Redis
+redis:
+  enabled: true
+  auth:
+    enabled: false
+  master:
+    persistence:
+      size: 5Gi
+
+# Monitoring
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+  prometheusRule:
+    enabled: true
+
+# Pod Disruption Budget
+podDisruptionBudget:
+  api:
+    minAvailable: 2
+  worker:
+    minAvailable: 3
+
+# Network Policies
+networkPolicy:
+  enabled: true

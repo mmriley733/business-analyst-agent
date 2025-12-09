@@ -1,0 +1,48 @@
+# Feature Development Workflow
+#
+# End-to-end workflow for developing a new feature:
+# 1. Business analyst analyzes requirements
+# 2. Developer implements the feature
+# 3. Security team scans the code
+# 4. Project manager reviews and reports
+
+name: feature-development
+description: Complete feature development workflow with security review
+
+steps:
+  - name: analyze
+    agent: max-ba
+    task: Analyze feature requirements and create user stories
+    required_capabilities:
+      - analysis
+      - requirements
+    timeout: 300
+
+  - name: implement
+    agent: dev-coder
+    task: Implement the feature following TDD practices
+    depends_on:
+      - analyze
+    required_capabilities:
+      - coding
+      - python
+    timeout: 600
+
+  - name: security-scan
+    agent: sage-python-security
+    task: Scan code for security vulnerabilities
+    depends_on:
+      - implement
+    required_capabilities:
+      - python_security
+    timeout: 300
+
+  - name: review
+    agent: betty-pm
+    task: Review implementation and create summary report
+    depends_on:
+      - security-scan
+    required_capabilities:
+      - coordination
+      - tracking
+    timeout: 300

@@ -1,0 +1,226 @@
+# Prometheus Alerting Rules for AI Agent Suite
+# Owner: Nova (SRE)
+
+groups:
+  - name: agent-suite-alerts
+    interval: 30s
+    rules:
+      # System Health Alerts
+      - alert: HighCPUUsage
+        expr: process_cpu_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High CPU usage detected"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+          runbook_url: "https://docs.example.com/runbooks/high-cpu.md"
+
+      - alert: CriticalCPUUsage
+        expr: process_cpu_percent > 95
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Critical CPU usage"
+          description: "CPU usage is {{ $value }}% - immediate action required"
+          runbook_url: "https://docs.example.com/runbooks/high-cpu.md"
+
+      - alert: HighMemoryUsage
+        expr: process_memory_percent > 85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}"
+          runbook_url: "https://docs.example.com/runbooks/high-memory.md"
+
+      - alert: CriticalMemoryUsage
+        expr: process_memory_percent > 95
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Critical memory usage - OOM risk"
+          description: "Memory usage is {{ $value }}% - restart may be imminent"
+          runbook_url: "https://docs.example.com/runbooks/high-memory.md"
+
+      # Agent Health Alerts
+      - alert: AgentUnavailable
+        expr: agent_status != 1
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Agent {{ $labels.agent_id }} is unavailable"
+          description: "Agent has been unavailable for more than 5 minutes"
+          runbook_url: "https://docs.example.com/runbooks/agent-unavailable.md"
+
+      - alert: AgentHighTaskLoad
+        expr: agent_active_tasks / agent_max_tasks > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Agent {{ $labels.agent_id }} is at capacity"
+          description: "Agent is running {{ $value | humanizePercentage }} of max tasks"
+
+      - alert: AllAgentsBusy
+        expr: sum(agent_status == 1) == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "No agents available"
+          description: "All agents are busy or offline - new tasks cannot be processed"
+
+      # Workflow Alerts
+      - alert: WorkflowStuck
+        expr: time() - workflow_execution_started_at > 1800 and workflow_execution_status == "running"
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Workflow execution {{ $labels.execution_id }} appears stuck"
+          description: "Execution has been running for {{ $value | humanizeDuration }}"
+          runbook_url: "https://docs.example.com/runbooks/workflow-stuck.md"
+
+      - alert: HighWorkflowFailureRate
+        expr: rate(workflow_executions_failed_total[5m]) / rate(workflow_executions_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High workflow failure rate"
+          description: "{{ $value | humanizePercentage }} of workflows are failing"
+
+      - alert: NoWorkflowExecutions
+        expr: rate(workflow_executions_total[1h]) == 0
+        for: 1h
+        labels:
+          severity: info
+          team: platform
+        annotations:
+          summary: "No workflow executions in the last hour"
+          description: "This may indicate a problem or simply low activity"
+
+      # Queue Alerts
+      - alert: TaskQueueBacklog
+        expr: task_queue_size > 100
+        for: 15m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Task queue backlog growing"
+          description: "{{ $value }} tasks waiting in queue"
+          runbook_url: "https://docs.example.com/runbooks/queue-backlog.md"
+
+      - alert: TaskQueueCritical
+        expr: task_queue_size > 500
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Critical task queue backlog"
+          description: "{{ $value }} tasks in queue - processing may be stalled"
+          runbook_url: "https://docs.example.com/runbooks/queue-backlog.md"
+
+      # API Alerts
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High API latency"
+          description: "P95 latency is {{ $value | humanizeDuration }}"
+          runbook_url: "https://docs.example.com/runbooks/api-latency.md"
+
+      - alert: HighAPIErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "High API error rate"
+          description: "{{ $value | humanizePercentage }} of requests returning 5xx"
+
+      - alert: APIDown
+        expr: up{job="agent-suite-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "API server is down"
+          description: "Agent Suite API is not responding"
+
+      # Database Alerts
+      - alert: DatabaseConnectionPoolExhausted
+        expr: db_connection_pool_available == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Database connection pool exhausted"
+          description: "No database connections available"
+          runbook_url: "https://docs.example.com/runbooks/database-issues.md"
+
+      - alert: DatabaseSlowQueries
+        expr: rate(db_query_duration_seconds_sum[5m]) / rate(db_query_duration_seconds_count[5m]) > 1
+        for: 10m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Slow database queries"
+          description: "Average query time is {{ $value | humanizeDuration }}"
+
+  - name: agent-suite-slos
+    interval: 1m
+    rules:
+      # SLO Recording Rules
+      - record: agent_suite:availability:ratio
+        expr: sum(up{job="agent-suite-api"}) / count(up{job="agent-suite-api"})
+
+      - record: agent_suite:workflow_success_rate:ratio
+        expr: sum(rate(workflow_executions_completed_total[1h])) / sum(rate(workflow_executions_total[1h]))
+
+      - record: agent_suite:api_latency:p99
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1h])) by (le))
+
+      # SLO Alerts
+      - alert: AvailabilitySLOViolation
+        expr: agent_suite:availability:ratio < 0.995
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Availability SLO violation"
+          description: "Availability is {{ $value | humanizePercentage }}, below 99.5% SLO"
+
+      - alert: WorkflowSuccessRateSLOViolation
+        expr: agent_suite:workflow_success_rate:ratio < 0.95
+        for: 15m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Workflow success rate SLO at risk"
+          description: "Success rate is {{ $value | humanizePercentage }}, below 95% SLO"

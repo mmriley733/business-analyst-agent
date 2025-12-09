@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  # API Server
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      - LOG_LEVEL=debug
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ba_agent
+      - DB_USER=ba_agent
+      - DB_PASSWORD=dev_password
+      - NATS_URL=nats://nats:4222
+      - JWT_SECRET=dev_secret_change_in_production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # Worker Agents
+  worker:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.worker
+    environment:
+      - LOG_LEVEL=debug
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=ba_agent
+      - DB_USER=ba_agent
+      - DB_PASSWORD=dev_password
+      - NATS_URL=nats://nats:4222
+      - WORKER_CONCURRENCY=5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    deploy:
+      replicas: 3
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # Scheduler
+  scheduler:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.scheduler
+    environment:
+      - LOG_LEVEL=debug
+      - DB_HOST=postgres
+      - DB_NAME=ba_agent
+      - DB_USER=ba_agent
+      - DB_PASSWORD=dev_password
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # Frontend
+  frontend:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=ba_agent
+      - POSTGRES_USER=ba_agent
+      - POSTGRES_PASSWORD=dev_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ba_agent -d ba_agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # NATS Message Queue
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - api
+      - frontend
+    restart: unless-stopped
+    networks:
+      - ba-agent-network
+
+volumes:
+  postgres_data:
+  nats_data:
+  redis_data:
+
+networks:
+  ba-agent-network:
+    driver: bridge

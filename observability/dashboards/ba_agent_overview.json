@@ -1,0 +1,179 @@
+{
+  "dashboard": {
+    "title": "BA Agent Overview",
+    "uid": "ba-agent-overview",
+    "tags": ["ba-agent", "overview"],
+    "timezone": "browser",
+    "refresh": "30s",
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Request Rate",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_http_requests_total[5m]))",
+            "legendFormat": "req/s"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 2,
+        "title": "Error Rate",
+        "type": "stat",
+        "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(ba_agent_http_requests_total[5m])) * 100",
+            "legendFormat": "error %"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        },
+        "thresholds": {
+          "steps": [
+            {"value": 0, "color": "green"},
+            {"value": 1, "color": "yellow"},
+            {"value": 5, "color": "red"}
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "title": "Active Agents",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(ba_agent_active_agents)",
+            "legendFormat": "agents"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Queue Size",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(ba_agent_queue_size)",
+            "legendFormat": "items"
+          }
+        ],
+        "thresholds": {
+          "steps": [
+            {"value": 0, "color": "green"},
+            {"value": 500, "color": "yellow"},
+            {"value": 1000, "color": "red"}
+          ]
+        }
+      },
+      {
+        "id": 5,
+        "title": "Request Rate Over Time",
+        "type": "timeseries",
+        "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_http_requests_total[5m])) by (endpoint)",
+            "legendFormat": "{{endpoint}}"
+          }
+        ],
+        "options": {
+          "legend": {"displayMode": "table", "placement": "right"}
+        }
+      },
+      {
+        "id": 6,
+        "title": "Response Time (P95)",
+        "type": "timeseries",
+        "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(ba_agent_http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+            "legendFormat": "{{endpoint}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Agent Tasks",
+        "type": "timeseries",
+        "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_tasks_total[5m])) by (agent_type, status)",
+            "legendFormat": "{{agent_type}} - {{status}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Workflow Executions",
+        "type": "timeseries",
+        "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_workflow_executions_total[5m])) by (workflow_name, status)",
+            "legendFormat": "{{workflow_name}} - {{status}}"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "LLM Latency",
+        "type": "timeseries",
+        "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(ba_agent_llm_latency_seconds_bucket[5m])) by (le, model))",
+            "legendFormat": "{{model}} P95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, sum(rate(ba_agent_llm_latency_seconds_bucket[5m])) by (le, model))",
+            "legendFormat": "{{model}} P50"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "LLM Token Usage",
+        "type": "timeseries",
+        "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(ba_agent_llm_tokens_total[5m])) by (model, token_type)",
+            "legendFormat": "{{model}} - {{token_type}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+# Threshold Journeys - Mobile App Completion Workflow
+# A 63-day journaling app for women navigating life transitions
+# Archetype-based assessment with 7 goddess personas
+
+name: threshold-journeys-completion
+description: Complete the Threshold Journeys mobile app implementation
+version: "1.0.0"
+
+metadata:
+  project: Threshold Journeys
+  repo: https://github.com/mmriley733/claude-threshold-
+  app_path: /Users/michael/business-analyst-agent/threshold_journeys/app
+  docs_path: /Users/michael/business-analyst-agent/threshold_journeys
+
+# ============================================================================
+# PHASE 1: Backend Setup (Supabase)
+# ============================================================================
+
+steps:
+  # --- Database Setup ---
+  - name: setup-supabase-schema
+    agent: dev-coder
+    task: |
+      Create Supabase database schema for Threshold Journeys.
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/DATABASE_SCHEMA.md
+
+      Tables to create:
+      - users (profile data, archetype, journey progress)
+      - assessment_responses (10 questions, weighted scores)
+      - user_archetypes (archetype results with scores)
+      - journal_entries (daily entries, voice transcripts)
+      - prompts (stage/archetype prompts)
+      - user_settings (notification preferences)
+
+      Include Row Level Security (RLS) policies for each table.
+    required_capabilities: [database, sql, supabase]
+    timeout: 600
+
+  - name: setup-supabase-auth
+    agent: dev-coder
+    task: |
+      Configure Supabase authentication for Threshold Journeys.
+      - Email/password authentication
+      - Magic link support
+      - Password reset flow
+      - Session management
+      Update the app's supabase.ts service to connect properly.
+    depends_on: [setup-supabase-schema]
+    required_capabilities: [authentication, supabase]
+    timeout: 300
+
+  # --- Security Review ---
+  - name: security-review-backend
+    agent: vera-security
+    task: |
+      Review Supabase configuration for security:
+      - RLS policies are correctly implemented
+      - No data leakage between users
+      - Auth tokens handled securely
+      - API keys not exposed in client code
+    depends_on: [setup-supabase-schema, setup-supabase-auth]
+    required_capabilities: [security, audit]
+    timeout: 300
+
+# ============================================================================
+# PHASE 2: App Features Implementation
+# ============================================================================
+
+  - name: implement-assessment-persistence
+    agent: dev-coder
+    task: |
+      Connect assessment flow to Supabase:
+      - Save assessment responses to database
+      - Calculate archetype scores server-side
+      - Store archetype result with user profile
+      - Handle offline/online sync
+
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/ARCHETYPE_DECISION_LOGIC.md
+    depends_on: [setup-supabase-schema]
+    required_capabilities: [react-native, typescript, supabase]
+    timeout: 600
+
+  - name: implement-journal-crud
+    agent: dev-coder
+    task: |
+      Implement journal entry CRUD operations:
+      - Create new journal entries
+      - Read entries with pagination
+      - Update existing entries
+      - Delete entries (soft delete)
+      - Search entries by date/content
+      - Filter by stage/prompt type
+    depends_on: [setup-supabase-schema]
+    required_capabilities: [react-native, typescript, supabase]
+    timeout: 600
+
+  - name: implement-daily-prompts
+    agent: dev-coder
+    task: |
+      Implement daily prompt system:
+      - Fetch prompt based on current day + archetype + stage
+      - Display prompt on home screen
+      - Track prompt completion
+      - Handle stage transitions (days 1-7, 8-21, 22-42, 43-56, 57-63)
+
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/content/STAGE_*_PROMPTS.md
+    depends_on: [implement-assessment-persistence]
+    required_capabilities: [react-native, typescript]
+    timeout: 600
+
+  - name: implement-journey-progression
+    agent: dev-coder
+    task: |
+      Implement journey progression logic:
+      - Track current day (1-63)
+      - Calculate current stage
+      - Handle stage transitions with ceremonies
+      - Show progress indicators
+      - Unlock content based on day
+
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/content/STAGE_TRANSITIONS.md
+    depends_on: [implement-daily-prompts]
+    required_capabilities: [react-native, typescript]
+    timeout: 600
+
+# ============================================================================
+# PHASE 3: UI Polish & Assets
+# ============================================================================
+
+  - name: design-archetype-assets
+    agent: felix-frontend
+    task: |
+      Create asset requirements for 7 archetypes:
+      - Aphrodite (rose gold, blush)
+      - Medusa (emerald, black, gold)
+      - Circe (purple, midnight blue)
+      - Brigid (copper, flame, cream)
+      - Morrigan (raven black, blood red)
+      - Lilith (crimson, black, moonlight)
+      - Hekate (dark teal, charcoal, torch gold)
+
+      Document image specs (sizes, formats) for:
+      - Archetype illustrations (reveal screen)
+      - App icon variants
+      - Splash screen
+      - Stage icons
+
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/UX_UI_DESIGN_SYSTEM.md
+    required_capabilities: [design, ui, assets]
+    timeout: 300
+
+  - name: implement-reveal-animation
+    agent: felix-frontend
+    task: |
+      Implement the archetype reveal ceremony:
+      - Doorway opening animation
+      - Archetype image fade-in
+      - Title and blessing text animation
+      - Haptic feedback integration
+      - Sound cue placeholders
+
+      Reference: /Users/michael/business-analyst-agent/threshold_journeys/UX_UI_DESIGN_SYSTEM.md (Reveal Experience section)
+    depends_on: [design-archetype-assets]
+    required_capabilities: [react-native, animation, ui]
+    timeout: 600
+
+  - name: implement-breathing-animation
+    agent: felix-frontend
+    task: |
+      Implement breathing circle animation for journaling:
+      - Expanding/contracting circle
+      - Sync with 4-second breath cycle
+      - Subtle glow effect
+      - Optional haptic pulse
+    required_capabilities: [react-native, animation]
+    timeout: 300
+
+# ============================================================================
+# PHASE 4: Testing & QA
+# ============================================================================
+
+  - name: write-unit-tests
+    agent: quinn-qa
+    task: |
+      Write unit tests for Threshold Journeys:
+      - Assessment scoring algorithm
+      - Stage calculation logic
+      - Day progression
+      - Archetype determination
+      - Zustand store actions
+    depends_on: [implement-assessment-persistence, implement-journey-progression]
+    required_capabilities: [testing, jest, typescript]
+    timeout: 600
+
+  - name: write-integration-tests
+    agent: quinn-qa
+    task: |
+      Write integration tests:
+      - Assessment flow (start to reveal)
+      - Journal entry creation
+      - Stage transitions
+      - Auth flow (signup, login, logout)
+    depends_on: [write-unit-tests]
+    required_capabilities: [testing, e2e]
+    timeout: 600
+
+  - name: accessibility-review
+    agent: felix-frontend
+    task: |
+      Review and fix accessibility issues:
+      - Screen reader support
+      - Color contrast (WCAG AA)
+      - Touch target sizes (44x44 minimum)
+      - Focus management
+      - Semantic markup
+    depends_on: [implement-reveal-animation]
+    required_capabilities: [accessibility, ui]
+    timeout: 300
+
+# ============================================================================
+# PHASE 5: Documentation & Deployment Prep
+# ============================================================================
+
+  - name: write-api-documentation
+    agent: docu-writer
+    task: |
+      Document the Supabase API:
+      - Database schema
+      - RLS policies
+      - Edge functions (if any)
+      - Client-side API usage
+    depends_on: [security-review-backend]
+    required_capabilities: [documentation, api]
+    timeout: 300
+
+  - name: create-app-store-assets
+    agent: docu-writer
+    task: |
+      Create App Store submission materials:
+      - App description (4000 chars)
+      - Keywords (100 chars)
+      - What's New text
+      - Privacy policy draft
+      - Support URL content
+    depends_on: [write-integration-tests]
+    required_capabilities: [documentation, copywriting]
+    timeout: 300
+
+  - name: final-security-audit
+    agent: vera-security
+    task: |
+      Final security audit before release:
+      - No hardcoded secrets
+      - Secure data storage
+      - Network security (HTTPS)
+      - Input validation
+      - Output encoding
+      - OWASP mobile top 10 check
+    depends_on: [write-integration-tests, accessibility-review]
+    required_capabilities: [security, mobile]
+    timeout: 300
+
+  - name: production-build-prep
+    agent: nova-sre
+    task: |
+      Prepare for production build:
+      - Environment configuration
+      - EAS build setup
+      - TestFlight configuration
+      - Monitoring setup (Sentry or similar)
+      - Analytics integration
+    depends_on: [final-security-audit]
+    required_capabilities: [devops, mobile, deployment]
+    timeout: 300
+
+# ============================================================================
+# COMPLETION
+# ============================================================================
+
+  - name: project-completion-report
+    agent: betty-pm
+    task: |
+      Generate project completion report:
+      - Summary of completed work
+      - Outstanding items (if any)
+      - Recommendations for launch
+      - Post-launch roadmap
+
+      Post update to Matrix #agentic-sdlc room.
+    depends_on: [production-build-prep, create-app-store-assets]
+    required_capabilities: [project-management, reporting]
+    timeout: 300

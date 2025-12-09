@@ -1,0 +1,38 @@
+# Infrastructure Deployment Workflow
+#
+# Infrastructure as code deployment workflow:
+# 1. CloudFormation expert reviews and validates templates
+# 2. Git expert tags the release
+# 3. Deploy to AWS
+
+name: infrastructure-deploy
+description: Infrastructure deployment with validation and tagging
+
+steps:
+  - name: validate-cfn
+    agent: stratos-cfn
+    task: Validate CloudFormation templates and estimate costs
+    required_capabilities:
+      - cloudformation
+      - aws
+    timeout: 300
+
+  - name: tag-release
+    agent: gideon-git
+    task: Create release tag and generate changelog
+    depends_on:
+      - validate-cfn
+    required_capabilities:
+      - git
+      - versioning
+    timeout: 180
+
+  - name: deploy
+    agent: stratos-cfn
+    task: Deploy infrastructure to AWS
+    depends_on:
+      - tag-release
+    required_capabilities:
+      - cloudformation
+      - aws
+    timeout: 600

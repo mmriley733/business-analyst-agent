@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.env.*
+*.log
+logs/
+node_modules/
+.expo/
+dist/
+*.sqlite
+.DS_Store
+.pytest_cache/
+venv/
